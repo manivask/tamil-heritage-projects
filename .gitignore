@@ -11,6 +11,7 @@ Thumbs.db
 
 # Local standalone copies
 apps/attendance-tracker*
+apps/chatbot*
 oracleJdk-26/
 node_modules/
 .gradle/
