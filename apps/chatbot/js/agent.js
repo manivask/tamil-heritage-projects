@@ -1,51 +1,91 @@
 /**
- * Agent Engine - Intent Recognition & Multi-Domain Dispatcher
- * Dispatches queries to domain tools:
- * 1. Kids Storytelling & Comprehension Quiz Engine
- * 2. Product Deals & Price Comparison Engine
- * 3. User Voice Calibration & Enrollment Studio
- * 4. Timer & Alarms Engine
- * 5. Multi-City Comparison Matrix
- * 6. Country & City World Clock
- * 7. Local Time & Date
- * 8. Interactive Calendar
- * 9. Voice Personas & Settings
+ * Agent Engine - Kids AI Copilot Intent Recognition & Multilingual Dispatcher
+ * Features:
+ * 1. Dynamic Multilingual Language Switcher (English, Tamil, Spanish, Korean, Japanese, Hindi, Telugu, etc.)
+ * 2. Kids Storytelling & Comprehension Quiz Engine
+ * 3. Math Problem Solver & Mental Math Games
+ * 4. English Vocabulary, Grammar & Science Curiosity Engine
+ * 5. Animal Riddles & Fun Kids Games
+ * 6. User Voice Calibration & Enrollment Studio
+ * 7. Fun Timers & Countdown Chimes
  */
 
 class AgentEngine {
-  constructor(calendarEngine, voiceEngine, timerEngine, dealEngine, storyEngine) {
+  constructor(calendarEngine, voiceEngine, timerEngine, storyEngine, mathLearningEngine) {
     this.calendar = calendarEngine;
     this.voice = voiceEngine;
     this.timer = timerEngine;
-    this.deals = dealEngine;
     this.stories = storyEngine;
+    this.mathLearning = mathLearningEngine;
   }
 
   /**
    * Process a natural language query and return rich response payload
    * @param {string} rawInput 
-   * @returns {Promise<{text: string, spokenText: string, widgetHtml?: string, triggerAction?: string}>}
+   * @returns {Promise<{text: string, spokenText: string, widgetHtml?: string, triggerAction?: string, languageChanged?: string}>}
    */
   async processQuery(rawInput) {
-    const input = (rawInput || '').trim().toLowerCase();
+    const input = (rawInput || '').trim();
+    const clean = input.toLowerCase();
 
     if (!input) {
+      const langConfig = this.voice.getLanguageConfig();
       return {
-        text: "I'm listening. Ask me for a kids story, product price comparisons, country times, countdown timers, or voice calibration!",
-        spokenText: "I am listening. Ask me for a story, product deals, timers, or world times."
+        text: langConfig.greeting || "Hi there! I'm your Kid AI Copilot! What would you like to explore today?",
+        spokenText: langConfig.greeting || "Hi there! What would you like to learn or explore today?"
       };
     }
 
-    // 1. Kids Storytelling & Comprehension Quiz Intent Check
-    if (this.isStoryIntent(input)) {
-      return this.handleStoryQuery(input);
+    // 1. Dynamic Language Switching Intent Check
+    const langSwitchResult = this.checkLanguageSwitchIntent(clean);
+    if (langSwitchResult) {
+      this.voice.setLanguage(langSwitchResult.code);
+      const cfg = KIDS_LANGUAGES[langSwitchResult.code];
+      return {
+        text: cfg.switchedMessage,
+        spokenText: cfg.switchedSpoken,
+        languageChanged: langSwitchResult.code
+      };
     }
 
-    // 2. Check if user is answering the active Story Comprehension Quiz
-    if (this.stories && this.stories.currentActiveQuiz && !this.isTimeIntent(input) && !this.isTimerIntent(input) && !this.isProductDealIntent(input)) {
-      const evalResult = this.stories.evaluateComprehensionAnswer(input);
+    // 2. Math Solving Intent Check (Arithmetic, Word Problems, Times Tables, Fractions)
+    if (this.mathLearning && this.mathLearning.isMathIntent(clean)) {
+      const mathResult = this.mathLearning.solveMath(clean);
+      if (mathResult) {
+        return {
+          text: `🔢 **Math Solution**: **${mathResult.title}**\n\n🎯 **Answer**: **${mathResult.answer}**\n\n${mathResult.steps.map(s => `• ${s}`).join('\n')}\n\n${mathResult.tip || ''}`,
+          spokenText: mathResult.spokenAnswer,
+          widgetHtml: this.mathLearning.renderMathCard(mathResult)
+        };
+      }
+    }
+
+    // 3. Animal Riddles & Jokes Intent Check
+    if (this.isRiddleIntent(clean)) {
+      return this.handleRiddleQuery();
+    }
+
+    // 4. English Vocabulary, Grammar & Science Curiosity Intent Check
+    if (this.mathLearning && this.mathLearning.isLearningIntent(clean)) {
+      const learnResult = this.mathLearning.solveLearning(clean);
+      if (learnResult) {
+        return {
+          text: `💡 **Copilot Knowledge**: **${learnResult.title}**\n\n${learnResult.content}\n\n✨ **Did You Know?**: ${learnResult.funFact}`,
+          spokenText: learnResult.spokenAnswer,
+          widgetHtml: this.mathLearning.renderLearningCard(learnResult)
+        };
+      }
+    }
+
+    // 5. Kids Storytelling & Comprehension Quiz Intent Check
+    if (this.isStoryIntent(clean)) {
+      return this.handleStoryQuery(clean);
+    }
+
+    // 6. Check if user is answering the active Story Comprehension Quiz
+    if (this.stories && this.stories.currentActiveQuiz && !this.isTimeIntent(clean) && !this.isTimerIntent(clean)) {
+      const evalResult = this.stories.evaluateComprehensionAnswer(clean);
       if (evalResult) {
-        // Reset active quiz after answering
         this.stories.currentActiveQuiz = null;
         return {
           text: `${evalResult.praise}\n\n🏆 **Score & Badge**: ${evalResult.stars} • **${evalResult.badge}**\n\n📝 **Feedback**: ${evalResult.feedback}\n\n✨ **Did You Know?**: ${evalResult.funFact}`,
@@ -55,8 +95,8 @@ class AgentEngine {
       }
     }
 
-    // 3. Voice Calibration & Training Intent Check
-    if (this.isVoiceTrainIntent(input)) {
+    // 7. Voice Calibration & Training Intent Check
+    if (this.isVoiceTrainIntent(clean)) {
       return {
         text: `🎙️ **Voice Calibration Studio**: Let's record and calibrate your unique personal voice profile! Click below to open the guided 8-sentence studio.`,
         spokenText: "Opening the Voice Calibration Studio so you can record your voice profile.",
@@ -64,78 +104,85 @@ class AgentEngine {
       };
     }
 
-    // 4. Product Search & Best Deal Comparison Intent Check
-    if (this.isProductDealIntent(input)) {
-      return this.handleProductDealQuery(input);
+    // 8. Timer & Countdown Intent Check
+    if (this.isTimerIntent(clean)) {
+      return this.handleTimerQuery(clean);
     }
 
-    // 5. Timer & Countdown Intent Check
-    if (this.isTimerIntent(input)) {
-      return this.handleTimerQuery(input);
+    // 9. Time & Clock Intent Check
+    if (this.isTimeIntent(clean)) {
+      return this.handleTimeQuery(clean);
     }
 
-    // 6. Multi-City Comparison Intent Check
-    const allMatches = this.calendar.findAllLocationMatches(input);
-    if (allMatches.length >= 2 || (input.includes('compare') && allMatches.length >= 1 && !this.isProductDealIntent(input))) {
-      return this.handleMultiCityComparisonQuery(allMatches, input);
-    }
-
-    // 7. Single Country / Global Location Time Intent Check
-    const matchedLocation = this.calendar.findLocationMatch(input);
-    if (matchedLocation && (this.isTimeIntent(input) || input.includes('in ') || input.includes('at ') || input.includes('time'))) {
-      return this.handleGlobalCountryTimeQuery(matchedLocation, input);
-    }
-
-    // 8. Local Time Intent Check
-    if (this.isTimeIntent(input)) {
-      return this.handleTimeQuery(input);
-    }
-
-    // 9. Calendar Intent Check
-    if (this.isCalendarIntent(input)) {
-      return this.handleCalendarQuery(input);
-    }
-
-    // 10. Date Intent Check
-    if (this.isDateIntent(input)) {
-      return this.handleDateQuery(input);
-    }
-
-    // 11. Greetings & Persona Check
-    if (this.isGreetingIntent(input)) {
+    // 10. Greetings & Persona Check
+    if (this.isGreetingIntent(clean)) {
       return this.handleGreetingQuery();
     }
 
-    // 12. Help / Capabilities Check
-    if (this.isHelpIntent(input)) {
+    // 11. Help / Capabilities Check
+    if (this.isHelpIntent(clean)) {
       return this.handleHelpQuery();
     }
 
-    // 13. Voice Switch / Settings Check
-    if (this.isVoiceIntent(input)) {
-      return this.handleVoiceQuery(input);
+    // 12. Voice Switch / Settings Check
+    if (this.isVoiceIntent(clean)) {
+      return this.handleVoiceQuery(clean);
     }
 
-    // 14. Dynamic Product or Search Fallback
-    const dealMatch = this.deals.findProductDeals(input);
-    if (dealMatch && (input.split(' ').length <= 5)) {
-      return this.handleProductDealQuery(input);
-    }
+    // 13. General Kid Fallback
+    return this.handleFallback(clean);
+  }
 
-    // 15. General Fallback
-    return this.handleFallback(input);
+  checkLanguageSwitchIntent(input) {
+    if (/\b(speak in tamil|talk in tamil|change language to tamil|switch to tamil|tamil|தமிழ்|தமிழில் பேசு|தமிழ் பேசு|பேசு)\b/i.test(input) && !input.includes('story') && !input.includes('கதை')) {
+      return { code: 'ta-IN' };
+    }
+    if (/\b(speak in spanish|talk in spanish|change language to spanish|switch to spanish|spanish|español|habla en español|cambiar a español)\b/i.test(input) && !input.includes('story') && !input.includes('cuento')) {
+      return { code: 'es-ES' };
+    }
+    if (/\b(speak in korean|talk in korean|change language to korean|switch to korean|korean|한국어|한국어로 말해줘)\b/i.test(input)) {
+      return { code: 'ko-KR' };
+    }
+    if (/\b(speak in japanese|talk in japanese|change language to japanese|switch to japanese|japanese|日本語|日本語で話して)\b/i.test(input)) {
+      return { code: 'ja-JP' };
+    }
+    if (/\b(speak in hindi|talk in hindi|change language to hindi|switch to hindi|hindi|हिंदी|हिंदी में बोलो)\b/i.test(input) && !input.includes('story') && !input.includes('कहानी')) {
+      return { code: 'hi-IN' };
+    }
+    if (/\b(speak in telugu|talk in telugu|change language to telugu|switch to telugu|telugu|తెలుగు|తెలుగులో మాట్లాడు)\b/i.test(input)) {
+      return { code: 'te-IN' };
+    }
+    if (/\b(speak in kannada|talk in kannada|kannada|ಕನ್ನಡ)\b/i.test(input)) {
+      return { code: 'kn-IN' };
+    }
+    if (/\b(speak in malayalam|talk in malayalam|malayalam|മലയാളം)\b/i.test(input)) {
+      return { code: 'ml-IN' };
+    }
+    if (/\b(speak in marathi|talk in marathi|marathi|मराठी)\b/i.test(input)) {
+      return { code: 'mr-IN' };
+    }
+    if (/\b(speak in bengali|talk in bengali|bengali|bangla|বাংলা)\b/i.test(input)) {
+      return { code: 'bn-IN' };
+    }
+    if (/\b(speak in gujarati|talk in gujarati|gujarati|ગુજરાતી)\b/i.test(input)) {
+      return { code: 'gu-IN' };
+    }
+    if (/\b(speak in english|talk in english|change language to english|switch to english|english)\b/i.test(input) && !input.includes('story')) {
+      return { code: 'en-US' };
+    }
+    return null;
+  }
+
+  isRiddleIntent(input) {
+    return /\b(riddle|riddles|joke|jokes|tell me a joke|tell me a riddle|animal riddle|fun puzzle)\b/i.test(input);
   }
 
   isStoryIntent(input) {
-    return /\b(story|stories|tale|bedtime story|tell me a story|kids story|story for kids|story time|fairy tale)\b/i.test(input);
+    return /\b(story|stories|tale|bedtime story|tell me a story|kids story|story for kids|story time|fairy tale|short story|long story|கதை|cuento|कहानी)\b/i.test(input);
   }
 
   isVoiceTrainIntent(input) {
     return /\b(calibrate voice|train voice|clone voice|record voice|my voice|enroll voice|voice studio|voice training)\b/i.test(input);
-  }
-
-  isProductDealIntent(input) {
-    return /\b(find|deal|deals|compare prices?|price of|buy|discount|cheap|cheapest|best price|cost of|store price|laptop|phone|headphones|shoes|iphone|sony|macbook|samsung|nike)\b/i.test(input);
   }
 
   isTimerIntent(input) {
@@ -146,16 +193,8 @@ class AgentEngine {
     return /\b(time|clock|hour|minute|timing|what time|current time|tell me the time|time now|o'?clock)\b/i.test(input);
   }
 
-  isCalendarIntent(input) {
-    return /\b(calendar|calender|month view|view month|show month|monthly|schedule view)\b/i.test(input);
-  }
-
-  isDateIntent(input) {
-    return /\b(date|today|day of the week|weekday|day is it|what day|which day|year|month|day of year|days left|days remaining|leap year)\b/i.test(input);
-  }
-
   isGreetingIntent(input) {
-    return /\b(hi|hello|hey|greetings|good morning|good afternoon|good evening|who are you|what is your name)\b/i.test(input);
+    return /\b(hi|hello|hey|greetings|good morning|good afternoon|good evening|who are you|what is your name|வணக்கம்|hola|안녕|こんにちは|नमस्ते)\b/i.test(input);
   }
 
   isHelpIntent(input) {
@@ -163,29 +202,69 @@ class AgentEngine {
   }
 
   isVoiceIntent(input) {
-    return /\b(voice|voices|change voice|switch voice|persona|male voice|female voice|soft voice|whisper voice|sound)\b/i.test(input);
+    return /\b(voice|voices|change voice|switch voice|persona|kids voice|boy voice|girl voice|male voice|female voice)\b/i.test(input);
+  }
+
+  handleRiddleQuery() {
+    const riddles = [
+      {
+        riddle: "I have a trunk, but no clothes. I have tusks, but no teeth to brush. Who am I?",
+        answer: "An Elephant! 🐘",
+        spoken: "I have a trunk, but no clothes. I have tusks, but no teeth to brush. Who am I? ... It's an Elephant!"
+      },
+      {
+        riddle: "I have feathers and wings, but I love swimming in freezing ice and waddling on snow. Who am I?",
+        answer: "A Penguin! 🐧",
+        spoken: "I have feathers and wings, but love swimming in freezing ice. Who am I? ... A Penguin!"
+      },
+      {
+        riddle: "What has hands and a face, but cannot hold anything or smile?",
+        answer: "A Clock! ⏰",
+        spoken: "What has hands and a face, but cannot hold anything or smile? ... A Clock!"
+      },
+      {
+        riddle: "What goes up when rain comes down?",
+        answer: "An Umbrella! ☂️",
+        spoken: "What goes up when rain comes down? ... An Umbrella!"
+      }
+    ];
+
+    const pick = riddles[Math.floor(Math.random() * riddles.length)];
+    return {
+      text: `🧩 **Kid's Riddle Time!**\n\n❓ *${pick.riddle}*\n\n💡 **Answer**: **${pick.answer}**`,
+      spokenText: pick.spoken,
+      widgetHtml: `
+        <div class="rich-widget-card math-solution-card">
+          <div class="math-card-header">
+            <div class="math-card-title"><span>🧩</span> Kid's Riddle</div>
+            <span class="math-badge">Fun Puzzle</span>
+          </div>
+          <div style="font-size:1.05rem; margin-bottom:0.75rem; color:#f1f5f9;">${pick.riddle}</div>
+          <div class="math-expression-display">
+            ✨ Answer: <span class="math-highlight-answer">${pick.answer}</span>
+          </div>
+        </div>
+      `
+    };
   }
 
   // Handle Kids Story Telling
   handleStoryQuery(input) {
-    const story = this.stories.getStory(input);
-    const introSpoken = `Here is a special story called ${story.title}. Listen carefully because there is a fun quiz at the end!`;
+    const currentLang = this.voice.currentLanguage || 'en-US';
+    const story = this.stories.getStory(input, currentLang);
+    const persona = this.voice.getCurrentPersona();
+
+    let introSpoken = `Here is a fun story called ${story.title}. Listen carefully because there is an interactive quiz at the end!`;
+    if (currentLang === 'ta-IN') {
+      introSpoken = `இதோ உங்களுக்கான அழகிய கதை: ${story.title}. கதையைக் கவனமாகக் கேளுங்கள், இறுதியில் ஒரு சுவாரஸ்யமான கேள்வி காத்திருக்கிறது!`;
+    } else if (currentLang === 'es-ES') {
+      introSpoken = `Aquí tienes un divertido cuento titulado ${story.title}. ¡Escucha con atención porque al final hay una pregunta!`;
+    }
 
     return {
-      text: `📖 **Story Time**: **${story.title}** ${story.emoji}\n\n*${story.summary}*\n\n🎯 *At the end of the story, answer the comprehension question below to test your listening skills!*`,
+      text: `📖 **Story Time**: **${story.title}** ${story.emoji}\n\n*${story.summary}*\n\n⏱️ Duration: **${story.duration}** (${(story.lengthType || 'medium').toUpperCase()} STORY)\n\n🎯 *Listen to the story and answer the comprehension quiz below to earn your star badge!*`,
       spokenText: introSpoken,
       widgetHtml: this.stories.renderStoryCard(story)
-    };
-  }
-
-  // Handle Product Deal & Price Comparison Queries
-  handleProductDealQuery(input) {
-    const dealData = this.deals.findProductDeals(input);
-
-    return {
-      text: `🛍️ **Best Deal Found**: **${dealData.name}**\n\n- 🏆 **Lowest Price**: **$${dealData.bestRetailer.price.toFixed(2)}** at **${dealData.bestRetailer.store}**\n- 💰 **Savings**: Save up to **$${dealData.maxSavings.toFixed(0)}** across top stores (${dealData.sortedRetailers.map(r => r.store).join(', ')}).\n- ⭐ **Rating**: ${dealData.rating} / 5.0 (${dealData.reviewsCount.toLocaleString()} reviews)`,
-      spokenText: dealData.spokenText,
-      widgetHtml: this.deals.renderProductDealCard(dealData)
     };
   }
 
@@ -222,50 +301,10 @@ class AgentEngine {
     };
   }
 
-  // Handle Multi-City Timezone Comparison
-  handleMultiCityComparisonQuery(locations, input) {
-    if (locations.length === 0) {
-      locations = [
-        this.calendar.timezoneLocations[0], // India
-        this.calendar.timezoneLocations[1], // Tokyo
-        this.calendar.timezoneLocations[2], // London
-        this.calendar.timezoneLocations[3]  // New York
-      ];
-    }
-
-    const cityNames = locations.map(l => l.city.split('/')[0].trim()).join(', ');
-    const spoken = `Here is the current time comparison between your location and ${cityNames}.`;
-
-    return {
-      text: `🌐 **Multi-City Time Comparison** for **${cityNames}**:`,
-      spokenText: spoken,
-      widgetHtml: this.calendar.renderMultiCityComparisonWidget(locations)
-    };
-  }
-
-  // Handle Country-Specific Time Queries
-  handleGlobalCountryTimeQuery(location, input) {
-    const globalData = this.calendar.getGlobalTimeData(location);
-
-    const responseText = `The current time in **${location.city} (${location.country} ${location.flag})** is **${globalData.localTimeStr}** (${globalData.timezone}).\n\n📅 Local Date: **${globalData.localDateStr}**\n⏳ Comparison: **${globalData.diffText}**.`;
-
-    return {
-      text: responseText,
-      spokenText: globalData.spokenTime,
-      widgetHtml: this.calendar.renderGlobalTimeWidget(globalData)
-    };
-  }
-
   handleTimeQuery(input) {
     const time = this.calendar.getTimeData();
-
     let spoken = `${time.greeting}! ${time.spokenTime}.`;
     let responseText = `${time.greeting}! It is currently **${time.formattedTime}** (${time.timeZone}).`;
-
-    if (input.includes('24') || input.includes('military')) {
-      responseText = `The current local time in 24-hour format is **${time.formatted24}**.`;
-      spoken = `In 24 hour format, the local time is ${time.formatted24}.`;
-    }
 
     return {
       text: responseText,
@@ -274,89 +313,45 @@ class AgentEngine {
     };
   }
 
-  handleDateQuery(input) {
-    const date = this.calendar.getDateData();
-
-    if (input.includes('day of the week') || input.includes('what day') || input.includes('which day')) {
-      return {
-        text: `Today is **${date.dayName}**, ${date.monthName} ${date.dayNumber}${date.suffix}, ${date.year}.`,
-        spokenText: `Today is ${date.dayName}.`,
-        widgetHtml: this.calendar.renderCalendarWidget()
-      };
-    }
-
-    if (input.includes('what year') || input.includes('which year')) {
-      return {
-        text: `We are currently in the year **${date.year}** (${date.isLeap ? 'Leap Year' : 'Regular Year'}).`,
-        spokenText: `The current year is ${date.year}.`,
-        widgetHtml: this.calendar.renderCalendarWidget()
-      };
-    }
-
-    if (input.includes('days left') || input.includes('days remaining') || input.includes('day of year')) {
-      return {
-        text: `Today is **Day ${date.dayOfYear}** of ${date.year}. There are **${date.daysRemaining} days remaining** in this year.`,
-        spokenText: `There are ${date.daysRemaining} days left in the year ${date.year}.`,
-        widgetHtml: this.calendar.renderCalendarWidget()
-      };
-    }
-
-    return {
-      text: `Today is **${date.fullDateString}**.`,
-      spokenText: `${date.spokenDate}.`,
-      widgetHtml: this.calendar.renderCalendarWidget()
-    };
-  }
-
-  handleCalendarQuery(input) {
-    const date = this.calendar.getDateData();
-    return {
-      text: `Here is the interactive calendar for **${date.monthName} ${date.year}**. You can navigate between months using the arrow controls.`,
-      spokenText: `Here is the interactive calendar for ${date.monthName} ${date.year}.`,
-      widgetHtml: this.calendar.renderCalendarWidget()
-    };
-  }
-
   handleGreetingQuery() {
-    const time = this.calendar.getTimeData();
+    const langConfig = this.voice.getLanguageConfig();
     const persona = this.voice.getCurrentPersona();
 
     return {
-      text: `${time.greeting}! I'm **${persona.name}**, your Voice AI Copilot. You can ask me to tell a kids story, compare product deals, check world times, or set timers!`,
-      spokenText: `${time.greeting}! I am ${persona.name}, your voice assistant. How can I help you today?`
+      text: `${langConfig.greeting || 'Hello!'} I'm **${persona.name}** (${persona.tagline}). Ask me a math problem, a kids story, an animal riddle, or change languages!`,
+      spokenText: langConfig.greeting || `Hello! I am ${persona.name}. How can I help you learn and have fun today?`
     };
   }
 
   handleHelpQuery() {
     return {
-      text: `Here are some things you can ask me:
-- 📖 **"Tell me a kids story"** - Interactive storytelling with comprehension quiz & badges.
-- 🛍️ **"Find best deals for Sony WH-1000XM5 / iPhone 15"** - Compare prices across Amazon, Best Buy, Walmart, eBay.
-- 🎙️ **"Calibrate my voice"** - Guided 8-sentence studio to clone & calibrate your personal voice profile.
-- ⏱️ **"Set a 2 minute timer"** - Interactive countdown timer with melodic audio chime.
-- 🌐 **"Compare time in Tokyo, London and New York"** - Multi-city timezone comparison matrix.
-- 🌍 **"What time is it in Tokyo / London / India?"** - Country world clock with flags & offsets.`,
-      spokenText: `You can ask me to tell a story, compare product deals, calibrate your voice, set timers, or check world times.`
+      text: `🌟 **Things you can ask your Kid AI Copilot (Ages 5-12)**:
+- 🌐 **Change Languages**: *"Speak in Tamil"*, *"Speak in Spanish"*, *"Speak in Korean"*, *"Speak in Hindi"*, *"Speak in English"*
+- 🔢 **Math Solver**: *"What is 45 plus 38?"*, *"What is 15% of 80?"*, *"If 4 friends share 24 candies, how many do they get?"*
+- 📖 **Story Land**: *"Tell me a short story"*, *"Tell me a long adventure story"*, *"ஒரு தமிழ் கதை சொல்"*
+- 💡 **Curiosity & Science**: *"Why is the sky blue?"*, *"How do airplanes fly?"*, *"How many planets are there?"*
+- 🧩 **Riddles & Jokes**: *"Tell me an animal riddle"*, *"Tell me a joke"*
+- 🎙️ **Kids Voices**: Pick between *Leo Junior, Toby, Charlie, Maya, Lily, Emma* or record your voice in the studio!`,
+      spokenText: `You can ask me for stories, math questions, science facts, riddles, or ask me to speak in different languages!`
     };
   }
 
   handleVoiceQuery(input) {
     const persona = this.voice.getCurrentPersona();
-    const displayGender = persona.userGender === 'kid'
-      ? 'Kid'
-      : persona.userGender === 'female' || persona.gender === 'female'
-        ? 'Female'
-        : 'Male';
+    const genderLabel = persona.gender === 'kid-boy' ? '👦 Kid Boy Voice' :
+                        persona.gender === 'kid-girl' ? '👧 Kid Girl Voice' :
+                        persona.gender === 'female' ? '👩 Female Voice' : '👨 Male Voice';
+
     return {
-      text: `I am currently speaking in **${persona.name}** (${displayGender} - ${persona.tagline}). Click the Voice Settings button at the top to select from our soft voices or calibrate your own voice!`,
-      spokenText: `You are currently listening to ${persona.name}. You can switch voices or calibrate your own voice anytime.`
+      text: `I am currently speaking in **${persona.name}** (${genderLabel} - ${persona.tagline}). Click the Voice Settings button at the top to select another kid voice or calibrate your voice!`,
+      spokenText: `You are currently listening to ${persona.name}. You can switch between boy and girl kids voices anytime.`
     };
   }
 
   handleFallback(input) {
     return {
-      text: `I understood: *"${input}"*.\n\nTry asking me:\n- 📖 *"Tell me a kids story"*\n- 🛍️ *"Find best deals for Sony WH-1000XM5"*\n- 🎙️ *"Calibrate my voice"*\n- ⏱️ *"Set a 1 minute timer"*\n- 🌐 *"Compare Tokyo, London and New York"*`,
-      spokenText: `I can help you with kids stories, product deals, voice calibration, timers, or world clocks.`
+      text: `I understood: *"${input}"*.\n\nTry asking me:\n- 🔢 *"What is 125 plus 48?"* or *"What is 12 times 8?"*\n- 💡 *"Why is the sky blue?"* or *"What does empathy mean?"*\n- 📖 *"Tell me a short story"* or *"ஒரு தமிழ் கதை சொல்"*\n- 🧩 *"Tell me an animal riddle"*`,
+      spokenText: `I can help you with math, kids stories, science facts, animal riddles, or speak in different languages!`
     };
   }
 }

@@ -13,3 +13,7 @@ Thumbs.db
 apps/attendance-tracker*
 oracleJdk-26/
 node_modules/
+.gradle/
+build/
+app/build/
+

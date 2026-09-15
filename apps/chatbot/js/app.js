@@ -1,12 +1,14 @@
 /**
- * App Controller - Connects UI, Voice Engine, Calendar Engine, Timer Engine, Deal Engine, Story Engine, and Voice Cloner Studio
+ * Kids Voice AI Copilot (Ages 5-12) - App Controller
+ * Connects UI, Voice Engine, Calendar Engine, Timer Engine, Kids Story Engine,
+ * Math & Learning Engine, Multilingual Engine, and Voice Cloner Studio
  */
 
 document.addEventListener('DOMContentLoaded', () => {
   const voice = new VoiceEngine();
   const calendar = new CalendarEngine();
-  const deals = new ProductDealEngine();
   const stories = new KidsStoryEngine();
+  const mathLearning = new MathAndLearningEngine();
 
   // Initialize Timer Engine with completion callback
   const timer = new TimerEngine((finishedTimer) => {
@@ -28,7 +30,7 @@ document.addEventListener('DOMContentLoaded', () => {
     cancel: (id) => timer.cancelTimer(id)
   };
 
-  // Global Story Controller for reading story aloud
+  // Global Story Controller for reading story aloud & filtering
   window.StoryController = {
     readStory: (storyId) => {
       const story = stories.stories.find(s => s.id === storyId) || stories.stories[0];
@@ -49,10 +51,16 @@ document.addEventListener('DOMContentLoaded', () => {
           waveformContainer.classList.remove('active');
         }
       );
+    },
+    filterStory: (lengthType) => {
+      handleSend(`Tell me a ${lengthType} kids story`);
+    },
+    nextRandomStory: () => {
+      handleSend(`Tell me another kids story`);
     }
   };
 
-  const agent = new AgentEngine(calendar, voice, timer, deals, stories);
+  const agent = new AgentEngine(calendar, voice, timer, stories, mathLearning);
 
   // Initialize Voice Cloner Studio
   const voiceStudio = new VoiceClonerStudio(voice, (userPersona) => {
@@ -76,12 +84,24 @@ document.addEventListener('DOMContentLoaded', () => {
   const liveTranscript = document.getElementById('liveTranscript');
   const liveTranscriptText = document.getElementById('liveTranscriptText');
   const inputContainer = document.getElementById('inputContainer');
+  const quickPromptsContainer = document.getElementById('quickPromptsContainer');
+
+  // Language Elements
+  const openLangModalBtn = document.getElementById('openLangModalBtn');
+  const closeLangModalBtn = document.getElementById('closeLangModalBtn');
+  const langModalOverlay = document.getElementById('langModalOverlay');
+  const currentLangFlag = document.getElementById('currentLangFlag');
+  const currentLangName = document.getElementById('currentLangName');
+  const langOptionsGrid = document.getElementById('langOptionsGrid');
+
+  // Voice Modal Elements
   const voiceModalOverlay = document.getElementById('voiceModalOverlay');
   const openVoiceModalBtn = document.getElementById('openVoiceModalBtn');
   const closeVoiceModalBtn = document.getElementById('closeVoiceModalBtn');
   const currentVoiceNameBadge = document.getElementById('currentVoiceNameBadge');
+  const kidsBoyVoicePersonaList = document.getElementById('kidsBoyVoicePersonaList');
+  const kidsGirlVoicePersonaList = document.getElementById('kidsGirlVoicePersonaList');
   const softVoicePersonaList = document.getElementById('softVoicePersonaList');
-  const standardVoicePersonaList = document.getElementById('standardVoicePersonaList');
   const speechRateSlider = document.getElementById('speechRateSlider');
   const speechPitchSlider = document.getElementById('speechPitchSlider');
   const rateValueDisplay = document.getElementById('rateValueDisplay');
@@ -108,18 +128,91 @@ document.addEventListener('DOMContentLoaded', () => {
   // Bottom Navigation Tabs
   const tabCopilotBtn = document.getElementById('tabCopilotBtn');
   const tabStoriesBtn = document.getElementById('tabStoriesBtn');
-  const tabDealsBtn = document.getElementById('tabDealsBtn');
-  const tabStudioBtn = document.getElementById('tabStudioBtn');
-  const tabToolsBtn = document.getElementById('tabToolsBtn');
+  const tabMathBtn = document.getElementById('tabMathBtn');
+  const tabRiddlesBtn = document.getElementById('tabRiddlesBtn');
+  const tabVoicesBtn = document.getElementById('tabVoicesBtn');
+  const tabLangNavBtn = document.getElementById('tabLangNavBtn');
 
   let hasUserInteracted = false;
   let currentlyPreviewingId = null;
   let isPlayingSample = false;
 
-  // Render Voice Personas with Delete button and Play/Stop toggle
+  // ==================== LANGUAGE CONTROLS ====================
+  function renderLanguageOptions() {
+    if (!langOptionsGrid) return;
+    langOptionsGrid.innerHTML = '';
+
+    const currentCode = voice.currentLanguage;
+    Object.values(window.KIDS_LANGUAGES || {}).forEach(lang => {
+      const isSelected = lang.code === currentCode;
+      const card = document.createElement('div');
+      card.className = `lang-card-option ${isSelected ? 'selected' : ''}`;
+      card.innerHTML = `
+        <div class="lang-flag-big">${lang.flag}</div>
+        <div class="lang-name-main">${lang.name}</div>
+        <div class="lang-name-native">${lang.nativeName}</div>
+      `;
+
+      card.addEventListener('click', () => {
+        switchLanguage(lang.code);
+        closeLanguageModal();
+      });
+
+      langOptionsGrid.appendChild(card);
+    });
+  }
+
+  function switchLanguage(langCode) {
+    if (!window.KIDS_LANGUAGES || !window.KIDS_LANGUAGES[langCode]) return;
+    const cfg = window.KIDS_LANGUAGES[langCode];
+    voice.setLanguage(langCode);
+
+    if (currentLangFlag) currentLangFlag.textContent = cfg.flag;
+    if (currentLangName) currentLangName.textContent = cfg.name;
+
+    renderLanguageOptions();
+    updatePromptsForLanguage(cfg);
+
+    appendMessage({
+      sender: 'agent',
+      text: cfg.switchedMessage,
+      spokenText: cfg.switchedSpoken
+    });
+
+    voice.speak(cfg.switchedSpoken);
+  }
+
+  function updatePromptsForLanguage(cfg) {
+    if (!quickPromptsContainer || !cfg.samplePrompts) return;
+    quickPromptsContainer.innerHTML = '';
+    cfg.samplePrompts.forEach(p => {
+      const btn = document.createElement('button');
+      btn.className = 'prompt-chip';
+      btn.dataset.prompt = p;
+      btn.innerHTML = `<span>✨</span> ${p}`;
+      btn.addEventListener('click', () => handleSend(p));
+      quickPromptsContainer.appendChild(btn);
+    });
+  }
+
+  function openLanguageModal() {
+    renderLanguageOptions();
+    if (langModalOverlay) langModalOverlay.classList.add('open');
+  }
+
+  function closeLanguageModal() {
+    if (langModalOverlay) langModalOverlay.classList.remove('open');
+  }
+
+  if (openLangModalBtn) openLangModalBtn.addEventListener('click', openLanguageModal);
+  if (closeLangModalBtn) closeLangModalBtn.addEventListener('click', closeLanguageModal);
+  if (tabLangNavBtn) tabLangNavBtn.addEventListener('click', openLanguageModal);
+
+  // ==================== VOICE PERSONA RENDERING ====================
   function renderVoicePersonaOptions() {
+    if (kidsBoyVoicePersonaList) kidsBoyVoicePersonaList.innerHTML = '';
+    if (kidsGirlVoicePersonaList) kidsGirlVoicePersonaList.innerHTML = '';
     if (softVoicePersonaList) softVoicePersonaList.innerHTML = '';
-    if (standardVoicePersonaList) standardVoicePersonaList.innerHTML = '';
 
     const currentId = voice.currentPersonaId;
 
@@ -129,7 +222,8 @@ document.addEventListener('DOMContentLoaded', () => {
       card.className = `voice-card-option ${isSelected ? 'selected' : ''}`;
       card.dataset.personaId = p.id;
 
-      let badgeClass = p.category === 'soft' ? 'soft' : p.gender;
+      let badgeClass = p.category === 'kids-boy' ? 'kids-boy' :
+                       p.category === 'kids-girl' ? 'kids-girl' : 'soft';
       if (p.isUserCloned) badgeClass = 'user-cloned';
 
       const isPlaying = currentlyPreviewingId === p.id && voice.isSpeaking;
@@ -140,13 +234,15 @@ document.addEventListener('DOMContentLoaded', () => {
         </button>
       ` : '';
 
+      const ageTagHtml = p.ageGroup ? `<span style="font-size:0.75rem; color:#818cf8; font-weight:600; margin-left:0.3rem;">(${p.ageGroup})</span>` : '';
+
       card.innerHTML = `
         <div class="voice-info">
           <div class="voice-avatar-badge ${badgeClass}">
             ${p.avatarText}
           </div>
           <div class="voice-details">
-            <h4>${p.name} <span style="font-size:0.75rem; color:var(--text-muted); font-weight:400;">(${p.isUserCloned ? 'YOUR CLONED VOICE' : p.gender.toUpperCase()})</span></h4>
+            <h4>${p.name} ${ageTagHtml}</h4>
             <p>${p.tagline}</p>
           </div>
         </div>
@@ -179,21 +275,25 @@ document.addEventListener('DOMContentLoaded', () => {
         }
       }
 
-      if (p.category === 'soft' && softVoicePersonaList) {
+      if (p.category === 'kids-boy' && kidsBoyVoicePersonaList) {
+        kidsBoyVoicePersonaList.appendChild(card);
+      } else if (p.category === 'kids-girl' && kidsGirlVoicePersonaList) {
+        kidsGirlVoicePersonaList.appendChild(card);
+      } else if (softVoicePersonaList) {
         softVoicePersonaList.appendChild(card);
-      } else if (standardVoicePersonaList) {
-        standardVoicePersonaList.appendChild(card);
       }
     });
 
     const activePersona = voice.getCurrentPersona();
-    const catLabel = activePersona.isUserCloned ? 'Custom ' : (activePersona.category === 'soft' ? 'Soft ' : '');
-    const displayGender = activePersona.userGender === 'kid'
-      ? 'Kid'
-      : activePersona.userGender === 'female' || activePersona.gender === 'female'
-        ? 'Female'
-        : 'Male';
-    currentVoiceNameBadge.textContent = `${activePersona.name} (${catLabel}${displayGender})`;
+    let displayTag = activePersona.name;
+    if (activePersona.ageGroup) {
+      displayTag += ` (${activePersona.gender === 'kid-boy' ? 'Boy ' : 'Girl '}${activePersona.ageGroup})`;
+    } else if (activePersona.isUserCloned) {
+      displayTag += ' (Custom)';
+    } else {
+      displayTag += ` (${activePersona.gender})`;
+    }
+    currentVoiceNameBadge.textContent = displayTag;
   }
 
   function selectPersona(personaId) {
@@ -219,9 +319,11 @@ document.addEventListener('DOMContentLoaded', () => {
     waveformContainer.classList.add('active');
     renderVoicePersonaOptions();
 
-    const sampleMsg = persona.isUserCloned ?
-      `Hello! This is your calibrated custom voice profile speaking with a clear, natural tone.` :
-      `Hello, I am ${persona.name}. Speaking with a soft and natural tone.`;
+    const sampleMsg = persona.gender === 'kid-boy' ?
+      `Hi! I'm ${persona.name}! I love telling adventurous stories and solving fun math puzzles!` :
+      persona.gender === 'kid-girl' ?
+      `Hello! I'm ${persona.name}! Let's read magical tales and explore the stars together!` :
+      `Hello! I am ${persona.name}, speaking with a soothing and gentle tone.`;
 
     voice.speak(sampleMsg, 
       () => {},
@@ -244,7 +346,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   }
 
-  // ==================== VOICE STUDIO ENROLLMENT MODAL ====================
+  // ==================== VOICE STUDIO MODAL ====================
   function openVoiceStudioModal() {
     voiceStudio.currentSentenceIndex = 0;
     voiceStudio.recordedSamples = [];
@@ -252,9 +354,9 @@ document.addEventListener('DOMContentLoaded', () => {
     voiceStudio.recordingDurations = [];
     voiceStudio.lastRecordedBlob = null;
     voiceStudio.userPinnedGender = false;
-    voiceStudio.selectedGender = 'male';
-    const maleBtn = genderPillGroup?.querySelector('[data-gender="male"]');
-    genderPillGroup?.querySelectorAll('.toggle-pill-btn').forEach(b => b.classList.toggle('active', b === maleBtn));
+    voiceStudio.selectedGender = 'kid';
+    const kidBtn = genderPillGroup?.querySelector('[data-gender="kid"]');
+    genderPillGroup?.querySelectorAll('.toggle-pill-btn').forEach(b => b.classList.toggle('active', b === kidBtn));
     if (studioActionButtonsRow) studioActionButtonsRow.style.display = 'none';
     renderStudioProgressDots();
     updateStudioSentenceUI();
@@ -305,7 +407,6 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   }
 
-  // Update Live 16-Band Equalizer & VU status in Real-Time
   function updateLiveEqualizer(bandHeights, overallVolume) {
     if (!liveEqContainer) return;
     const bars = liveEqContainer.querySelectorAll('.live-eq-bar');
@@ -367,7 +468,6 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   });
 
-  // Play Sample Recording Button
   if (playSampleRecordingBtn) {
     playSampleRecordingBtn.addEventListener('click', () => {
       if (!isPlayingSample) {
@@ -385,7 +485,6 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   }
 
-  // Next Sentence Button
   if (nextSentenceBtn) {
     nextSentenceBtn.addEventListener('click', () => {
       voiceStudio.stopPlayback();
@@ -404,7 +503,6 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   }
 
-  // Gender Pill Selector (Male / Female / Kid)
   if (genderPillGroup) {
     genderPillGroup.querySelectorAll('.toggle-pill-btn').forEach(btn => {
       btn.addEventListener('click', () => {
@@ -416,7 +514,6 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   }
 
-  // Mode Pill Selector (Adult / Kids)
   if (modePillGroup) {
     modePillGroup.querySelectorAll('.toggle-pill-btn').forEach(btn => {
       btn.addEventListener('click', () => {
@@ -432,7 +529,6 @@ document.addEventListener('DOMContentLoaded', () => {
   if (openVoiceStudioBtn) openVoiceStudioBtn.addEventListener('click', openVoiceStudioModal);
   if (closeVoiceStudioBtn) closeVoiceStudioBtn.addEventListener('click', closeVoiceStudioModal);
 
-  // Standard Voice Modal Controls
   openVoiceModalBtn.addEventListener('click', () => {
     renderVoicePersonaOptions();
     voiceModalOverlay.classList.add('open');
@@ -444,7 +540,6 @@ document.addEventListener('DOMContentLoaded', () => {
     voiceModalOverlay.classList.remove('open');
   });
 
-  // Slider controls
   speechRateSlider.addEventListener('input', (e) => {
     voice.speechRate = parseFloat(e.target.value);
     rateValueDisplay.textContent = `${voice.speechRate}x`;
@@ -455,9 +550,9 @@ document.addEventListener('DOMContentLoaded', () => {
     pitchValueDisplay.textContent = `${voice.speechPitch}x`;
   });
 
-  // Bottom Navigation Handlers
+  // ==================== BOTTOM NAVIGATION ====================
   function setNavActive(btn) {
-    [tabCopilotBtn, tabStoriesBtn, tabDealsBtn, tabStudioBtn, tabToolsBtn].forEach(b => {
+    [tabCopilotBtn, tabStoriesBtn, tabMathBtn, tabRiddlesBtn, tabVoicesBtn, tabLangNavBtn].forEach(b => {
       if (b) b.classList.remove('active');
     });
     if (btn) btn.classList.add('active');
@@ -477,24 +572,25 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   }
 
-  if (tabDealsBtn) {
-    tabDealsBtn.addEventListener('click', () => {
-      setNavActive(tabDealsBtn);
-      handleSend("Find best deals for Sony WH-1000XM5");
+  if (tabMathBtn) {
+    tabMathBtn.addEventListener('click', () => {
+      setNavActive(tabMathBtn);
+      handleSend("What is 45 plus 38?");
     });
   }
 
-  if (tabStudioBtn) {
-    tabStudioBtn.addEventListener('click', () => {
-      setNavActive(tabStudioBtn);
-      openVoiceStudioModal();
+  if (tabRiddlesBtn) {
+    tabRiddlesBtn.addEventListener('click', () => {
+      setNavActive(tabRiddlesBtn);
+      handleSend("Tell me an animal riddle");
     });
   }
 
-  if (tabToolsBtn) {
-    tabToolsBtn.addEventListener('click', () => {
-      setNavActive(tabToolsBtn);
-      handleSend("Compare time in Tokyo, London and New York");
+  if (tabVoicesBtn) {
+    tabVoicesBtn.addEventListener('click', () => {
+      setNavActive(tabVoicesBtn);
+      renderVoicePersonaOptions();
+      voiceModalOverlay.classList.add('open');
     });
   }
 
@@ -533,6 +629,16 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // Process Query with Agent Engine
     const response = await agent.processQuery(query);
+
+    if (response.languageChanged) {
+      const cfg = window.KIDS_LANGUAGES[response.languageChanged];
+      if (cfg) {
+        if (currentLangFlag) currentLangFlag.textContent = cfg.flag;
+        if (currentLangName) currentLangName.textContent = cfg.name;
+        updatePromptsForLanguage(cfg);
+        renderLanguageOptions();
+      }
+    }
 
     if (response.triggerAction === 'open_voice_studio') {
       openVoiceStudioModal();
@@ -582,7 +688,7 @@ document.addEventListener('DOMContentLoaded', () => {
       `;
     } else {
       const activePersona = voice.getCurrentPersona();
-      const catText = activePersona.isUserCloned ? ' • Cloned User Profile' : (activePersona.category === 'soft' ? ' • Soft Voice' : '');
+      const currentLang = voice.getLanguageConfig();
       const replayHtml = spokenText ? `
         <button class="voice-replay-btn" data-spoken="${escapeHtml(spokenText)}">
           <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path></svg>
@@ -592,10 +698,12 @@ document.addEventListener('DOMContentLoaded', () => {
 
       msgEl.innerHTML = `
         <div class="avatar agent-avatar">
-          <svg viewBox="0 0 24 24"><path d="M12 2a10 10 0 1 0 10 10A10 10 0 0 0 12 2zm1 14.5h-2v-2h2zm0-4h-2v-6h2z"/></svg>
+          <span style="font-size:1.2rem;">${activePersona.avatarText}</span>
         </div>
         <div class="message-bubble">
-          <div style="font-size:0.75rem; color:#818cf8; margin-bottom:0.3rem; font-weight:600;">${activePersona.name}${catText}</div>
+          <div style="font-size:0.75rem; color:#818cf8; margin-bottom:0.3rem; font-weight:600;">
+            ${activePersona.name} • ${currentLang.flag} ${currentLang.name}
+          </div>
           <div>${formatMarkdown(text)}</div>
           ${widgetHtml ? widgetHtml : ''}
           <div class="message-bubble-time">
@@ -638,7 +746,7 @@ document.addEventListener('DOMContentLoaded', () => {
     waveformContainer.classList.remove('active');
     liveTranscript?.classList.remove('active');
     inputContainer?.classList.remove('listening');
-    chatInput.placeholder = 'Ask for a kids story, product deals, check world times, or speak...';
+    chatInput.placeholder = 'Ask a story, math question, science fact, or speak...';
     waveformContainer?.querySelectorAll('.waveform-bar').forEach((bar) => {
       bar.style.height = '8px';
       bar.style.opacity = '0.6';
@@ -746,30 +854,6 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   });
 
-  // Global Calendar Month Navigation Handler
-  window.CalendarWidgetNavigate = (instanceId, delta) => {
-    const calEl = document.getElementById(instanceId);
-    if (!calEl) return;
-
-    let year = parseInt(calEl.dataset.year, 10);
-    let month = parseInt(calEl.dataset.month, 10) + delta;
-
-    if (month < 0) {
-      month = 11;
-      year -= 1;
-    } else if (month > 11) {
-      month = 0;
-      year += 1;
-    }
-
-    const newDate = new Date(year, month, 1);
-    const newHtml = calendar.renderCalendarWidget(newDate, instanceId);
-    
-    const tempContainer = document.createElement('div');
-    tempContainer.innerHTML = newHtml;
-    calEl.replaceWith(tempContainer.firstElementChild);
-  };
-
   // Helper text formatters
   function escapeHtml(str) {
     return (str || '').replace(/[&<>"']/g, (m) => ({
@@ -789,6 +873,7 @@ document.addEventListener('DOMContentLoaded', () => {
     return formatted;
   }
 
-  // Initial render of voice personas
+  // Initial renders
   renderVoicePersonaOptions();
+  renderLanguageOptions();
 });

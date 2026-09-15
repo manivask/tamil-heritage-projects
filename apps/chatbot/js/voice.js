@@ -1,7 +1,8 @@
 /**
- * Voice Engine - Robust Speech Recognition (STT), Speech Synthesis (TTS) & Real-Time Live Audio Meter
- * Provides strict female & male browser voice resolution, calibrated pitch/rate tuning,
- * audio playback controls, and independent Web Audio frequency visualizer.
+ * Voice Engine - Dynamic Multilingual Speech Recognition (STT) & Speech Synthesis (TTS)
+ * Provides distinct kid voices (Boys & Girls 5-12), adult personas,
+ * real-time audio visualizer, and dynamic multi-language switching for:
+ * English, Tamil, Spanish, Korean, Japanese, Hindi, Telugu, Kannada, Malayalam, Marathi, Bengali, Gujarati.
  */
 
 class VoiceEngine {
@@ -11,17 +12,96 @@ class VoiceEngine {
     this.isListening = false;
     this.isSpeaking = false;
     this.voices = [];
+    this.currentLanguage = 'en-US';
     this.speechRate = 1.0;
     this.speechPitch = 1.0;
     this.currentUtterance = null;
-    this.liveAudioContext = null;
-    this.liveAnalyser = null;
-    this.liveAudioStream = null;
     this.liveMeterFrame = null;
-    this.isDemoMeterMode = false;
 
-    // Standard & Soft voice catalog
+    // Distinct Voice Persona catalog for Kids (Ages 5-12) & Adults
     this.personas = [
+      // --- Kids Boy Voices (Ages 5-12) ---
+      {
+        id: 'kid-boy-1',
+        name: 'Leo Junior',
+        ageGroup: 'Age 6-8',
+        gender: 'kid-boy',
+        category: 'kids-boy',
+        tagline: 'Energetic, Curious & High-Pitched Boy Tone',
+        avatarText: '👦',
+        pitch: 1.55,
+        rate: 1.05,
+        voiceIndexOffset: 0,
+        voicePattern: /junior|boy|child|alex|david|guy|daniel/i
+      },
+      {
+        id: 'kid-boy-2',
+        name: 'Toby',
+        ageGroup: 'Age 9-12',
+        gender: 'kid-boy',
+        category: 'kids-boy',
+        tagline: 'Cheerful, Fast-Thinking Adventurer Boy',
+        avatarText: '🎒',
+        pitch: 1.35,
+        rate: 1.00,
+        voiceIndexOffset: 1,
+        voicePattern: /oliver|george|richard|rishi|david/i
+      },
+      {
+        id: 'kid-boy-3',
+        name: 'Charlie',
+        ageGroup: 'Age 5-7',
+        gender: 'kid-boy',
+        category: 'kids-boy',
+        tagline: 'Cute, Playful & Storytelling Little Boy',
+        avatarText: '🚀',
+        pitch: 1.65,
+        rate: 0.95,
+        voiceIndexOffset: 2,
+        voicePattern: /guy|mark|daniel|david/i
+      },
+
+      // --- Kids Girl Voices (Ages 5-12) ---
+      {
+        id: 'kid-girl-1',
+        name: 'Maya',
+        ageGroup: 'Age 6-8',
+        gender: 'kid-girl',
+        category: 'kids-girl',
+        tagline: 'Bright, Bubbly & Sweet Young Girl',
+        avatarText: '👧',
+        pitch: 1.60,
+        rate: 1.02,
+        voiceIndexOffset: 0,
+        voicePattern: /samantha|jenny|zira|karen|aria/i
+      },
+      {
+        id: 'kid-girl-2',
+        name: 'Lily',
+        ageGroup: 'Age 9-12',
+        gender: 'kid-girl',
+        category: 'kids-girl',
+        tagline: 'Clear, Gentle & Expressive Storyteller',
+        avatarText: '🌸',
+        pitch: 1.42,
+        rate: 0.94,
+        voiceIndexOffset: 1,
+        voicePattern: /victoria|eva|fiona|susan/i
+      },
+      {
+        id: 'kid-girl-3',
+        name: 'Emma',
+        ageGroup: 'Age 5-7',
+        gender: 'kid-girl',
+        category: 'kids-girl',
+        tagline: 'Joyful, Melodious & Playful Little Girl',
+        avatarText: '⭐',
+        pitch: 1.70,
+        rate: 0.98,
+        voiceIndexOffset: 2,
+        voicePattern: /tessa|moira|veena|catherine/i
+      },
+
       // --- Soft & Gentle Voices ---
       {
         id: 'soft-female-1',
@@ -30,103 +110,26 @@ class VoiceEngine {
         category: 'soft',
         tagline: 'Gentle, Soothing & Relaxed',
         avatarText: 'SR',
-        pitch: 1.15,
+        pitch: 1.10,
         rate: 0.88,
-        voicePattern: /zira|jenny|samantha|karen|victoria|eva|female/i
-      },
-      {
-        id: 'soft-female-2',
-        name: 'Luna',
-        gender: 'female',
-        category: 'soft',
-        tagline: 'Delicate Whisper & Calm',
-        avatarText: 'LN',
-        pitch: 1.25,
-        rate: 0.85,
-        voicePattern: /victoria|eva|fiona|zira|samantha|female/i
+        voiceIndexOffset: 3,
+        voicePattern: /zira|jenny|samantha/i
       },
       {
         id: 'soft-male-1',
         name: 'River',
         gender: 'male',
         category: 'soft',
-        tagline: 'Soft-Spoken, Mindful & Deep',
+        tagline: 'Soft-Spoken, Calm & Deep',
         avatarText: 'RV',
-        pitch: 0.78,
+        pitch: 0.76,
         rate: 0.86,
-        voicePattern: /david|daniel|guy|george|male/i
-      },
-      {
-        id: 'soft-female-3',
-        name: 'Willow',
-        gender: 'female',
-        category: 'soft',
-        tagline: 'Warm Velvet & Serene Pace',
-        avatarText: 'WL',
-        pitch: 1.05,
-        rate: 0.90,
-        voicePattern: /susan|moira|veena|zira|female/i
-      },
-
-      // --- Standard Personas ---
-      {
-        id: 'female-1',
-        name: 'Aria',
-        gender: 'female',
-        category: 'standard',
-        tagline: 'Warm & Friendly Assistant',
-        avatarText: 'AR',
-        pitch: 1.18,
-        rate: 1.05,
-        voicePattern: /zira|samantha|jenny|karen|eva|female/i
-      },
-      {
-        id: 'female-2',
-        name: 'Nova',
-        gender: 'female',
-        category: 'standard',
-        tagline: 'Crisp & Modern Persona',
-        avatarText: 'NV',
-        pitch: 1.35,
-        rate: 1.12,
-        voicePattern: /aria|susan|moira|tessa|zira|female/i
-      },
-      {
-        id: 'female-3',
-        name: 'Elena',
-        gender: 'female',
-        category: 'standard',
-        tagline: 'Calm & Expressive Tone',
-        avatarText: 'EL',
-        pitch: 1.05,
-        rate: 0.95,
-        voicePattern: /fiona|veena|catherine|clara|zira|female/i
-      },
-      {
-        id: 'male-1',
-        name: 'Leo',
-        gender: 'male',
-        category: 'standard',
-        tagline: 'Deep & Authoritative',
-        avatarText: 'LE',
-        pitch: 0.72,
-        rate: 0.98,
-        voicePattern: /david|mark|george|daniel|guy|male/i
-      },
-      {
-        id: 'male-2',
-        name: 'Atlas',
-        gender: 'male',
-        category: 'standard',
-        tagline: 'Clear & Articulate Executive',
-        avatarText: 'AT',
-        pitch: 0.88,
-        rate: 1.08,
-        voicePattern: /richard|rishi|alex|oliver|david|male/i
+        voiceIndexOffset: 3,
+        voicePattern: /david|george|guy/i
       }
     ];
 
-    this.currentPersonaId = 'soft-female-1';
+    this.currentPersonaId = 'kid-boy-1';
     this.initSpeechRecognition();
     this.loadVoices();
 
@@ -140,33 +143,27 @@ class VoiceEngine {
     this.voices = this.synth.getVoices();
   }
 
+  setLanguage(langCode) {
+    if (!langCode) return;
+    this.currentLanguage = langCode;
+    if (this.recognition) {
+      this.recognition.lang = langCode;
+    }
+  }
+
+  getLanguageConfig() {
+    return (window.KIDS_LANGUAGES && window.KIDS_LANGUAGES[this.currentLanguage]) || {
+      code: this.currentLanguage,
+      name: 'Language',
+      nativeName: 'Language'
+    };
+  }
+
   cleanupLiveAudioMeter() {
     if (this.liveMeterFrame) {
       cancelAnimationFrame(this.liveMeterFrame);
       this.liveMeterFrame = null;
     }
-
-    if (this.liveAudioStream) {
-      try {
-        this.liveAudioStream.getTracks().forEach(track => track.stop());
-      } catch (_) {}
-      this.liveAudioStream = null;
-    }
-
-    if (this.liveAnalyser) {
-      try { this.liveAnalyser.disconnect(); } catch (_) {}
-      this.liveAnalyser = null;
-    }
-
-    if (this.liveAudioContext) {
-      try {
-        if (this.liveAudioContext.state === 'running') {
-          this.liveAudioContext.close();
-        }
-      } catch (_) {}
-      this.liveAudioContext = null;
-    }
-    this.isDemoMeterMode = false;
   }
 
   startLiveAudioMeter(onAudioLevel) {
@@ -210,13 +207,16 @@ class VoiceEngine {
     if (idx !== -1) {
       this.personas.splice(idx, 1);
       if (this.currentPersonaId === id) {
-        this.currentPersonaId = 'soft-female-1';
+        this.currentPersonaId = 'kid-boy-1';
       }
       return true;
     }
     return false;
   }
 
+  /**
+   * Intelligently resolves a DISTINCT browser voice for each persona and language
+   */
   resolveBrowserVoice(persona) {
     if (!this.voices || this.voices.length === 0) {
       this.loadVoices();
@@ -224,29 +224,52 @@ class VoiceEngine {
 
     if (!this.voices || this.voices.length === 0) return null;
 
-    const englishVoices = this.voices.filter(v => v.lang.startsWith('en'));
-    const candidateList = englishVoices.length > 0 ? englishVoices : this.voices;
-
-    const isFemale = persona.gender === 'female';
-
-    if (isFemale) {
-      const femaleKeywords = /microsoft\s*zira|zira|jenny|samantha|karen|victoria|eva|fiona|veena|catherine|clara|aria|female|susan|moira|tessa|microsoft\s*jenny/i;
-      const maleKeywords = /microsoft\s*david|david|mark|guy|george|male|daniel|richard|alex|oliver|rishi|microsoft\s*mark|microsoft\s*guy/i;
-
-      let femaleMatch = candidateList.find(v => femaleKeywords.test(v.name) && !maleKeywords.test(v.name));
-      if (!femaleMatch) {
-        femaleMatch = candidateList.find(v => !maleKeywords.test(v.name));
-      }
-      if (femaleMatch) return femaleMatch;
-    } else {
-      const maleKeywords = /microsoft\s*david|david|mark|guy|george|male|daniel|richard|alex|oliver|rishi|microsoft\s*mark|microsoft\s*guy/i;
-      const maleMatch = candidateList.find(v => maleKeywords.test(v.name));
-      if (maleMatch) return maleMatch;
+    const langPrefix = this.currentLanguage.split('-')[0].toLowerCase();
+    
+    // 1. Filter voices for current selected language
+    let langVoices = this.voices.filter(v => v.lang.toLowerCase().startsWith(langPrefix));
+    if (langVoices.length === 0) {
+      // Fallback to English voices if specific language voice not installed on OS
+      langVoices = this.voices.filter(v => v.lang.toLowerCase().startsWith('en'));
+    }
+    if (langVoices.length === 0) {
+      langVoices = this.voices;
     }
 
-    return candidateList[0];
+    const isGirl = persona.gender === 'kid-girl' || persona.gender === 'female';
+    const isBoy = persona.gender === 'kid-boy' || persona.gender === 'male';
+
+    const femaleKeywords = /zira|jenny|samantha|karen|victoria|eva|fiona|veena|catherine|clara|aria|female|susan|moira|tessa|sabina|heami|ayumi|kalpana|geetha/i;
+    const maleKeywords = /david|mark|guy|george|male|daniel|richard|alex|oliver|rishi|raul|jorge|minho|ichiro|hemant|mohan/i;
+
+    let matchedCandidates = [];
+
+    if (isGirl) {
+      matchedCandidates = langVoices.filter(v => femaleKeywords.test(v.name) && !maleKeywords.test(v.name));
+      if (matchedCandidates.length === 0) {
+        matchedCandidates = langVoices.filter(v => !maleKeywords.test(v.name));
+      }
+    } else if (isBoy) {
+      matchedCandidates = langVoices.filter(v => maleKeywords.test(v.name));
+      if (matchedCandidates.length === 0) {
+        matchedCandidates = langVoices;
+      }
+    }
+
+    if (matchedCandidates.length === 0) {
+      matchedCandidates = langVoices;
+    }
+
+    // Assign different candidate based on persona's offset to guarantee distinct voices!
+    const offset = persona.voiceIndexOffset || 0;
+    const selectedVoice = matchedCandidates[offset % matchedCandidates.length] || matchedCandidates[0];
+
+    return selectedVoice;
   }
 
+  /**
+   * Speak with distinct vocal characteristics (pitch, rate, volume)
+   */
   speak(text, onStart, onEnd) {
     if (!this.synth) {
       console.warn('Speech Synthesis not supported in this browser.');
@@ -263,17 +286,17 @@ class VoiceEngine {
 
     if (matchedVoice) {
       utterance.voice = matchedVoice;
+      utterance.lang = matchedVoice.lang || this.currentLanguage;
+    } else {
+      utterance.lang = this.currentLanguage;
     }
 
-    let basePitch = persona.pitch || 1.0;
-    if (persona.gender === 'female' && basePitch < 1.05) {
-      basePitch = 1.15;
-    } else if (persona.gender === 'male' && basePitch > 0.95) {
-      basePitch = 0.82;
-    }
+    // Apply distinct calibrated pitch per persona
+    const basePitch = persona.pitch || 1.0;
+    const baseRate = persona.rate || 1.0;
 
-    utterance.pitch = Math.max(0.5, Math.min(2.0, basePitch * this.speechPitch));
-    utterance.rate = Math.max(0.5, Math.min(1.8, (persona.rate || 1.0) * this.speechRate));
+    utterance.pitch = Math.max(0.4, Math.min(2.0, basePitch * this.speechPitch));
+    utterance.rate = Math.max(0.5, Math.min(1.8, baseRate * this.speechRate));
     utterance.volume = 1.0;
 
     this.currentUtterance = utterance;
@@ -314,15 +337,13 @@ class VoiceEngine {
 
   initSpeechRecognition() {
     const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
-    if (!SpeechRecognition) {
-      return;
-    }
+    if (!SpeechRecognition) return;
 
     try {
       this.recognition = new SpeechRecognition();
-      this.recognition.continuous = false; // Optimal for fast single-utterance recognition
+      this.recognition.continuous = false;
       this.recognition.interimResults = true;
-      this.recognition.lang = 'en-US';
+      this.recognition.lang = this.currentLanguage;
       this.recognition.maxAlternatives = 1;
     } catch (e) {
       console.warn('SpeechRecognition init error:', e);
@@ -333,11 +354,14 @@ class VoiceEngine {
     this.stopSpeaking();
     this.isListening = true;
 
-    // Start live visualizer
     this.startLiveAudioMeter(onAudioLevel);
 
     if (!this.recognition) {
       this.initSpeechRecognition();
+    }
+
+    if (this.recognition) {
+      this.recognition.lang = this.currentLanguage;
     }
 
     if (onStart) onStart();
