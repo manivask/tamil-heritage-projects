@@ -89,6 +89,14 @@
                                 <input type="text" id="kural-search" placeholder="குறள் எண் அல்லது சொல் (e.g. 1120, அனிச்சம்)..." autocomplete="off">
                                 <button id="search-clear-btn" style="background: var(--bg-card); border: 1px solid var(--border-color); color: var(--text-muted); display: none;">✕</button>
                             </div>
+                            <div class="select-wrapper" style="margin-top: 8px;">
+                                <select id="search-mode">
+                                    <option value="auto" selected>Smart Search — Keyword + Semantic (Meilisearch + Qdrant)</option>
+                                    <option value="keyword">Keyword Search (Meilisearch)</option>
+                                    <option value="semantic">Semantic Search (Qdrant)</option>
+                                </select>
+                            </div>
+                            <p style="margin-top: 6px; font-size: 10px; opacity: 0.65;">Semantic search understands meaning — try "how to control anger" or "importance of giving". Falls back to local search if the search service is offline.</p>
                         </div>
                     </section>
                 </div>

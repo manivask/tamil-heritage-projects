@@ -18,3 +18,18 @@ node_modules/
 build/
 app/build/
 
+.env
+.env.*
+!.env.example
+secrets/
+*.pem
+*.key
+*.bak-*
+*.bak
+backups/
+*.db
+*.db-wal
+*.db-shm
+*.sqlite
+*.log
+logs/

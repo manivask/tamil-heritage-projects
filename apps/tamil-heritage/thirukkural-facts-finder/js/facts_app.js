@@ -7,6 +7,13 @@ document.addEventListener('DOMContentLoaded', () => {
     let chaptersList = []; // Array of { id: 1..133, name: "...", section: "..." }
     let currentChapterId = null;
     let isSearchActive = false;
+    let searchDebounceTimer = null;
+    let searchRequestSeq = 0;
+
+    // Search API (added 2026-11-24): bridges this UI to Meilisearch (keyword)
+    // and Qdrant (semantic) on the same server, port 5020. If the API is
+    // unreachable, search falls back to the local JSON dataset below.
+    const SEARCH_API = `http://${window.location.hostname}:5020`;
 
     // Fact Map Definitions
     const FACT_MAP = {
@@ -81,6 +88,7 @@ document.addEventListener('DOMContentLoaded', () => {
         sectionSelect: document.getElementById('section-select'),
         chapterSelect: document.getElementById('chapter-select'),
         kuralSearch: document.getElementById('kural-search'),
+        searchMode: document.getElementById('search-mode'),
         searchClearBtn: document.getElementById('search-clear-btn'),
         homeBtn: document.getElementById('home-btn'),
         themeToggle: document.getElementById('theme-toggle'),
@@ -113,7 +121,12 @@ document.addEventListener('DOMContentLoaded', () => {
             if (!response.ok) throw new Error('Failed to load dataset');
             const data = await response.json();
             
-            allKurals = data.kurals;
+            // Normalize: dataset stores kural as [line1, line2]; the renderer
+            // expects a single string, so join the lines once here.
+            allKurals = data.kurals.map(k => ({
+                ...k,
+                kural: Array.isArray(k.kural) ? k.kural.join(' ') : k.kural
+            }));
             console.log(`Loaded ${allKurals.length} kurals.`);
             
             // Build Chapters index mapping
@@ -226,9 +239,12 @@ document.addEventListener('DOMContentLoaded', () => {
                 populateChapterDropdown('all');
                 elements.chapterSelect.value = '';
                 hideFactAlert();
-                
-                performSearch(query);
+
+                // Debounce: the search API is fast, but don't fire per keystroke
+                clearTimeout(searchDebounceTimer);
+                searchDebounceTimer = setTimeout(() => performSearch(query), 350);
             } else {
+                clearTimeout(searchDebounceTimer);
                 clearSearch();
             }
         });
@@ -238,6 +254,14 @@ document.addEventListener('DOMContentLoaded', () => {
             elements.kuralSearch.value = '';
             clearSearch();
         });
+
+        // Search mode change: re-run the current query in the new mode
+        if (elements.searchMode) {
+            elements.searchMode.addEventListener('change', () => {
+                const q = elements.kuralSearch.value.trim();
+                if (q && isNaN(parseInt(q))) performSearch(q);
+            });
+        }
 
         // Next/Prev Chapter Navigation Buttons
         elements.prevChapterBtn.addEventListener('click', () => {
@@ -445,7 +469,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     // Perform Search (Keyword or Number)
-    function performSearch(query) {
+    async function performSearch(query) {
         isSearchActive = true;
         
         // Check if query is a numeric Kural number (1 - 1330)
@@ -472,9 +496,33 @@ document.addEventListener('DOMContentLoaded', () => {
             return;
         }
 
-        // Otherwise perform text search across lines, explanations, translations
+        // Text search: use the search API (Meilisearch keyword + Qdrant
+        // semantic, per the selected mode). Fall back to the local dataset
+        // if the API is unreachable, so search never fully breaks.
+        const mode = elements.searchMode ? elements.searchMode.value : 'auto';
+        const seq = ++searchRequestSeq;
+        try {
+            const resp = await fetch(`${SEARCH_API}/search?q=${encodeURIComponent(query)}&mode=${mode}`);
+            if (!resp.ok) throw new Error(`Search API ${resp.status}`);
+            const data = await resp.json();
+            if (seq !== searchRequestSeq) return; // a newer search superseded this one
+            const sourceLabel = mode === 'keyword'
+                ? 'Meilisearch (keyword)'
+                : mode === 'semantic'
+                    ? 'Qdrant (semantic)'
+                    : `Meilisearch (${data.counts.keyword} keyword hits) + Qdrant (semantic)`;
+            renderSearchResults(query, data.results, sourceLabel);
+        } catch (err) {
+            console.warn('Search API unavailable, using local search:', err);
+            if (seq !== searchRequestSeq) return;
+            renderSearchResults(query, localSearch(query), 'Local dataset (search API offline)');
+        }
+    }
+
+    // Local fallback search across lines, explanations, translations
+    function localSearch(query) {
         const lowercaseQuery = query.toLowerCase();
-        const results = allKurals.filter(k => {
+        return allKurals.filter(k => {
             const textToSearch = [
                 k.kural.toLowerCase(),
                 k.chapter.toLowerCase(),
@@ -486,7 +534,10 @@ document.addEventListener('DOMContentLoaded', () => {
             ].join(' ');
             return textToSearch.includes(lowercaseQuery);
         });
+    }
 
+    // Render a set of search results with their source label
+    function renderSearchResults(query, results, sourceLabel) {
         // Render search results info banner
         elements.searchQueryText.textContent = query;
         elements.searchCount.textContent = results.length;
@@ -495,8 +546,8 @@ document.addEventListener('DOMContentLoaded', () => {
         // Render results
         elements.activePaalBadge.textContent = 'தேடல்';
         elements.activeChapterTitle.textContent = `முடிவுகள்: "${query}"`;
-        elements.activeChapterDesc.textContent = `கண்டறியப்பட்ட குறள்களின் எண்ணிக்கை: ${results.length}`;
-        
+        elements.activeChapterDesc.textContent = `கண்டறியப்பட்ட குறள்களின் எண்ணிக்கை: ${results.length} | Source: ${sourceLabel}`;
+
         renderKurals(results);
 
         // Hide navigation control button panel during search results view

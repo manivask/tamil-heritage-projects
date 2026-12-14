@@ -1,0 +1,37 @@
+services:
+  tamil-heritage-portal:
+    image: nginx:alpine
+    container_name: tamil-heritage-portal
+    restart: unless-stopped
+    ports:
+      - "5013:80"
+    volumes:
+      - ./:/usr/share/nginx/html:ro
+  content-extractor:
+    image: python:3.12-slim
+    container_name: content-extractor
+    restart: unless-stopped
+    working_dir: /repo/apps/content-extractor/python
+    command: python extractor_server.py
+    ports:
+      - "5014:5005"
+    volumes:
+      - ./:/repo
+  cpu-monitor:
+    image: nginx:alpine
+    container_name: cpu-monitor
+    restart: unless-stopped
+    ports:
+      - "5015:80"
+    volumes:
+      - ./apps/cpu-monitor:/usr/share/nginx/html:ro
+  prompt-generator:
+    image: python:3.12-slim
+    container_name: prompt-generator
+    restart: unless-stopped
+    working_dir: /repo/apps/prompt_generator/python
+    command: python server.py
+    ports:
+      - "5016:5006"
+    volumes:
+      - ./:/repo
