@@ -8,10 +8,16 @@ __pycache__/
 # Local configuration / OS files
 .DS_Store
 Thumbs.db
+apps/learning-academy/.env
+apps/gmail-deal-digest/credentials.json
+apps/gmail-deal-digest/token.json
+apps/gmail-deal-digest/data/
 
 # Local standalone copies
 apps/attendance-tracker*
 apps/chatbot*
+apps/Tamil-Translate-Kids*
+apps/kids_bank*
 oracleJdk-26/
 node_modules/
 .gradle/
@@ -33,3 +39,5 @@ backups/
 *.sqlite
 *.log
 logs/
+
+Claude_learning/
