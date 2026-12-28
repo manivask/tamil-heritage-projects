@@ -1,0 +1,563 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Spice &amp; Aroma — Quick Order</title>
+  <style>
+    :root {
+      --bg: #faf7f2;
+      --card: #ffffff;
+      --text: #1f1a17;
+      --muted: #6f665f;
+      --accent: #e65100;
+      --accent-soft: #fff3e0;
+      --green: #1b8a4b;
+      --border: #ece4da;
+      --danger: #c62828;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: #eee7dd;
+      color: var(--text);
+      display: flex;
+      justify-content: center;
+      min-height: 100vh;
+    }
+    .app-shell {
+      width: 100%;
+      max-width: 430px;
+      background: var(--bg);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      position: relative;
+      box-shadow: 0 0 30px rgba(0,0,0,0.08);
+    }
+    header {
+      background: var(--card);
+      padding: 14px 16px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      position: sticky;
+      top: 0;
+      z-index: 10;
+    }
+    .brand h1 { margin: 0; font-size: 18px; font-weight: 700; }
+    .brand p { margin: 2px 0 0; font-size: 12px; color: var(--muted); }
+    .btn-ghost {
+      background: var(--accent-soft);
+      color: var(--accent);
+      border: 1px solid #ffd8b0;
+      padding: 7px 12px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    main {
+      padding: 14px 14px 96px;
+      flex: 1;
+    }
+    .section-title {
+      font-size: 13px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--muted);
+      margin: 4px 0 12px;
+      font-weight: 700;
+    }
+    .menu-list {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+    }
+    .item-info { flex: 1; }
+    .item-name { font-size: 16px; font-weight: 700; margin: 0 0 4px; }
+    .item-desc { font-size: 13px; color: var(--muted); margin: 0 0 8px; line-height: 1.35; }
+    .item-price { font-size: 15px; font-weight: 700; color: var(--text); }
+    .qty-box {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--accent-soft);
+      border: 1px solid #ffd8b0;
+      border-radius: 10px;
+      padding: 4px 6px;
+    }
+    .qty-btn {
+      width: 28px;
+      height: 28px;
+      border: none;
+      background: var(--accent);
+      color: #fff;
+      border-radius: 8px;
+      font-size: 16px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .qty-val { min-width: 18px; text-align: center; font-weight: 700; font-size: 14px; }
+    .add-btn {
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      padding: 9px 16px;
+      border-radius: 10px;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .cart-bar {
+      position: fixed;
+      bottom: 12px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: calc(100% - 24px);
+      max-width: 406px;
+      background: var(--green);
+      color: #fff;
+      border-radius: 14px;
+      padding: 12px 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      box-shadow: 0 8px 20px rgba(27, 138, 75, 0.35);
+      cursor: pointer;
+      z-index: 20;
+    }
+    .cart-bar.hidden { display: none; }
+    .cart-bar strong { font-size: 15px; }
+    .cart-bar span { font-size: 13px; opacity: 0.95; }
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.5);
+      display: none;
+      justify-content: center;
+      align-items: flex-end;
+      z-index: 50;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      width: 100%;
+      max-width: 430px;
+      background: var(--card);
+      border-radius: 18px 18px 0 0;
+      padding: 18px 16px 24px;
+      max-height: 88vh;
+      overflow-y: auto;
+    }
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 14px;
+    }
+    .modal-header h2 { margin: 0; font-size: 18px; }
+    .close-btn {
+      background: #f2ece4;
+      border: none;
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      font-size: 18px;
+      cursor: pointer;
+    }
+    .field { margin-bottom: 12px; }
+    .field label { display: block; font-size: 12px; font-weight: 600; color: var(--muted); margin-bottom: 4px; }
+    .field input, .field select {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      font-size: 15px;
+      background: #fff;
+    }
+    .btn-primary {
+      width: 100%;
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      padding: 12px;
+      border-radius: 12px;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .btn-green { background: var(--green); }
+    .pay-option {
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+      margin-bottom: 10px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      cursor: pointer;
+    }
+    .pay-option input { width: auto; }
+    .upi-box {
+      background: #f5f9f6;
+      border: 1px dashed var(--green);
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-size: 13px;
+      margin-bottom: 12px;
+    }
+    .admin-item {
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 12px;
+      margin-bottom: 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+    .badge {
+      font-size: 11px;
+      padding: 3px 8px;
+      border-radius: 999px;
+      font-weight: 700;
+    }
+    .badge-on { background: #e6f4ea; color: var(--green); }
+    .badge-off { background: #fdecea; color: var(--danger); }
+    .mini-btn {
+      border: 1px solid var(--border);
+      background: #fff;
+      padding: 6px 10px;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .empty { text-align: center; color: var(--muted); padding: 32px 12px; }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <header>
+      <div class="brand">
+        <h1>Spice &amp; Aroma</h1>
+        <p>Freshly prepared • Quick mobile order</p>
+      </div>
+      <button class="btn-ghost" onclick="openAdminModal()">Owner</button>
+    </header>
+
+    <main>
+      <div class="section-title">Available Today (Top 5)</div>
+      <div id="menuList" class="menu-list"></div>
+    </main>
+
+    <div id="cartBar" class="cart-bar hidden" onclick="openCheckoutModal()">
+      <div>
+        <strong id="cartSummary">0 items • ₹0</strong><br />
+        <span>Tap to review &amp; pay</span>
+      </div>
+      <strong>Checkout →</strong>
+    </div>
+  </div>
+
+  <!-- Checkout Modal -->
+  <div id="checkoutModal" class="modal-backdrop">
+    <div class="modal">
+      <div class="modal-header">
+        <h2>Your Order</h2>
+        <button class="close-btn" onclick="closeModal('checkoutModal')">×</button>
+      </div>
+      <div id="checkoutItems" style="margin-bottom: 14px;"></div>
+      <div style="display:flex;justify-content:space-between;font-weight:700;font-size:16px;margin-bottom:14px;padding-top:10px;border-top:1px solid var(--border);">
+        <span>Total Payable</span>
+        <span id="checkoutTotal">₹0</span>
+      </div>
+
+      <div class="section-title">Select Indian Payment Method</div>
+      <label class="pay-option">
+        <input type="radio" name="payMethod" value="UPI" checked onchange="toggleUpiBox()" />
+        <div>
+          <strong>UPI (GPay / PhonePe / Paytm)</strong><br />
+          <small style="color:var(--muted)">0% fee direct UPI intent</small>
+        </div>
+      </label>
+      <div id="upiBox" class="upi-box">
+        UPI ID: <strong>spicearoma@upi</strong><br />
+        <a id="upiDeepLink" href="#" style="color:var(--green);font-weight:700;display:inline-block;margin-top:6px;">Open UPI App to Pay →</a>
+      </div>
+
+      <label class="pay-option">
+        <input type="radio" name="payMethod" value="Razorpay / Cashfree (Test)" onchange="toggleUpiBox()" />
+        <div>
+          <strong>Razorpay / Cashfree (Cards, NetBanking)</strong><br />
+          <small style="color:var(--muted)">Test mode checkout</small>
+        </div>
+      </label>
+
+      <label class="pay-option">
+        <input type="radio" name="payMethod" value="Cash on Counter" onchange="toggleUpiBox()" />
+        <div>
+          <strong>Pay at Counter / Cash</strong><br />
+          <small style="color:var(--muted)">Pay when picking up your order</small>
+        </div>
+      </label>
+
+      <button class="btn-primary btn-green" onclick="placeOrder()">Confirm &amp; Pay</button>
+    </div>
+  </div>
+
+  <!-- Admin Modal -->
+  <div id="adminModal" class="modal-backdrop">
+    <div class="modal">
+      <div class="modal-header">
+        <h2>Owner Menu Manager</h2>
+        <button class="close-btn" onclick="closeModal('adminModal')">×</button>
+      </div>
+
+      <div id="adminLoginView">
+        <div class="field">
+          <label>Username</label>
+          <input id="adminUser" type="text" placeholder="admin" />
+        </div>
+        <div class="field">
+          <label>Password</label>
+          <input id="adminPass" type="password" placeholder="••••••••" />
+        </div>
+        <p id="loginError" style="color:var(--danger);font-size:13px;display:none;"></p>
+        <button class="btn-primary" onclick="adminLogin()">Sign In</button>
+      </div>
+
+      <div id="adminDashView" style="display:none;">
+        <div class="section-title">Add Food Item</div>
+        <div class="field">
+          <label>Item Name</label>
+          <input id="newName" type="text" placeholder="e.g. Ghee Roast Dosa" />
+        </div>
+        <div class="field">
+          <label>Price (₹)</label>
+          <input id="newPrice" type="number" placeholder="e.g. 110" />
+        </div>
+        <div class="field">
+          <label>Description</label>
+          <input id="newDesc" type="text" placeholder="Short description" />
+        </div>
+        <button class="btn-primary" onclick="addMenuItem()" style="margin-bottom:18px;">+ Add Item</button>
+
+        <div class="section-title">All Menu Items</div>
+        <div id="adminMenuList"></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let menuItems = [];
+    let cart = {};
+    let adminAuthed = false;
+
+    async function loadMenu() {
+      const res = await fetch('/api/menu');
+      const data = await res.json();
+      menuItems = data.items || [];
+      renderMenu();
+    }
+
+    function renderMenu() {
+      const el = document.getElementById('menuList');
+      if (!menuItems.length) {
+        el.innerHTML = '<div class="empty">No items available right now.</div>';
+        return;
+      }
+      el.innerHTML = menuItems.map(item => {
+        const qty = cart[item.id] || 0;
+        const controls = qty > 0
+          ? `<div class="qty-box">
+               <button class="qty-btn" onclick="updateQty(${item.id}, -1)">−</button>
+               <span class="qty-val">${qty}</span>
+               <button class="qty-btn" onclick="updateQty(${item.id}, 1)">+</button>
+             </div>`
+          : `<button class="add-btn" onclick="updateQty(${item.id}, 1)">+ Add</button>`;
+        return `
+          <div class="card">
+            <div class="item-info">
+              <div class="item-name">${item.name}</div>
+              <div class="item-desc">${item.description || ''}</div>
+              <div class="item-price">₹${item.price}</div>
+            </div>
+            ${controls}
+          </div>`;
+      }).join('');
+      updateCartBar();
+    }
+
+    function updateQty(id, delta) {
+      const next = (cart[id] || 0) + delta;
+      if (next <= 0) delete cart[id];
+      else cart[id] = next;
+      renderMenu();
+    }
+
+    function getCartDetails() {
+      let count = 0, total = 0, items = [];
+      for (const item of menuItems) {
+        const qty = cart[item.id] || 0;
+        if (qty > 0) {
+          count += qty;
+          total += item.price * qty;
+          items.push({ id: item.id, name: item.name, price: item.price, qty });
+        }
+      }
+      return { count, total, items };
+    }
+
+    function updateCartBar() {
+      const { count, total } = getCartDetails();
+      const bar = document.getElementById('cartBar');
+      if (count === 0) {
+        bar.classList.add('hidden');
+      } else {
+        bar.classList.remove('hidden');
+        document.getElementById('cartSummary').textContent = `${count} item${count > 1 ? 's' : ''} • ₹${total}`;
+      }
+    }
+
+    function openCheckoutModal() {
+      const { items, total } = getCartDetails();
+      if (!items.length) return;
+      document.getElementById('checkoutItems').innerHTML = items.map(i =>
+        `<div style="display:flex;justify-content:space-between;margin-bottom:6px;font-size:14px;">
+           <span>${i.name} × ${i.qty}</span>
+           <strong>₹${i.price * i.qty}</strong>
+         </div>`
+      ).join('');
+      document.getElementById('checkoutTotal').textContent = `₹${total}`;
+      document.getElementById('upiDeepLink').href = `upi://pay?pa=spicearoma@upi&pn=Spice%20and%20Aroma&am=${total}&cu=INR`;
+      document.getElementById('checkoutModal').classList.add('open');
+    }
+
+    function toggleUpiBox() {
+      const selected = document.querySelector('input[name="payMethod"]:checked').value;
+      document.getElementById('upiBox').style.display = selected === 'UPI' ? 'block' : 'none';
+    }
+
+    async function placeOrder() {
+      const { items } = getCartDetails();
+      const paymentMethod = document.querySelector('input[name="payMethod"]:checked').value;
+      const res = await fetch('/api/orders', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ items, paymentMethod })
+      });
+      const data = await res.json();
+      if (res.ok) {
+        alert(`Order Confirmed!\nOrder ID: ${data.order.orderId}\nTotal: ₹${data.order.total}\nPayment: ${data.order.paymentMethod}`);
+        cart = {};
+        closeModal('checkoutModal');
+        renderMenu();
+      } else {
+        alert(data.error || 'Could not place order');
+      }
+    }
+
+    function openAdminModal() {
+      document.getElementById('adminModal').classList.add('open');
+      if (adminAuthed) loadAdminMenu();
+    }
+
+    function closeModal(id) {
+      document.getElementById(id).classList.remove('open');
+    }
+
+    async function adminLogin() {
+      const username = document.getElementById('adminUser').value.trim();
+      const password = document.getElementById('adminPass').value;
+      const res = await fetch('/api/admin/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ username, password })
+      });
+      if (res.ok) {
+        adminAuthed = true;
+        document.getElementById('loginError').style.display = 'none';
+        document.getElementById('adminLoginView').style.display = 'none';
+        document.getElementById('adminDashView').style.display = 'block';
+        loadAdminMenu();
+      } else {
+        const err = document.getElementById('loginError');
+        err.textContent = 'Invalid username or password';
+        err.style.display = 'block';
+      }
+    }
+
+    async function loadAdminMenu() {
+      const res = await fetch('/api/admin/menu');
+      const data = await res.json();
+      const list = document.getElementById('adminMenuList');
+      list.innerHTML = (data.items || []).map(item => `
+        <div class="admin-item">
+          <div>
+            <strong>${item.name}</strong> — ₹${item.price}<br />
+            <span class="badge ${item.available ? 'badge-on' : 'badge-off'}">
+              ${item.available ? 'Available' : 'Hidden'}
+            </span>
+          </div>
+          <div style="display:flex;gap:6px;">
+            <button class="mini-btn" onclick="toggleAvail(${item.id}, ${!item.available})">
+              ${item.available ? 'Hide' : 'Show'}
+            </button>
+            <button class="mini-btn" style="color:var(--danger);" onclick="deleteItem(${item.id})">Del</button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    async function addMenuItem() {
+      const name = document.getElementById('newName').value.trim();
+      const price = Number(document.getElementById('newPrice').value);
+      const description = document.getElementById('newDesc').value.trim();
+      if (!name || price <= 0) return alert('Enter valid name and price');
+      const res = await fetch('/api/admin/menu', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name, price, description, available: true })
+      });
+      if (res.ok) {
+        document.getElementById('newName').value = '';
+        document.getElementById('newPrice').value = '';
+        document.getElementById('newDesc').value = '';
+        loadAdminMenu();
+        loadMenu();
+      }
+    }
+
+    async function toggleAvail(id, available) {
+      await fetch(`/api/admin/menu/${id}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ available })
+      });
+      loadAdminMenu();
+      loadMenu();
+    }
+
+    async function deleteItem(id) {
+      await fetch(`/api/admin/menu/${id}`, { method: 'DELETE' });
+      loadAdminMenu();
+      loadMenu();
+    }
+
+    loadMenu();
+  </script>
+</body>
+</html>

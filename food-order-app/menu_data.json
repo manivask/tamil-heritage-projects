@@ -1,0 +1,37 @@
+[
+  {
+    "id": 1,
+    "name": "Masala Dosa",
+    "price": 80,
+    "description": "Crispy rice crepe with spiced potato filling & chutneys",
+    "available": true
+  },
+  {
+    "id": 2,
+    "name": "Idli Sambar (2 pcs)",
+    "price": 50,
+    "description": "Steamed rice cakes served with hot sambar & coconut chutney",
+    "available": true
+  },
+  {
+    "id": 3,
+    "name": "Veg Biryani",
+    "price": 150,
+    "description": "Fragrant basmati rice cooked with mixed vegetables & spices",
+    "available": true
+  },
+  {
+    "id": 4,
+    "name": "Paneer Butter Masala",
+    "price": 180,
+    "description": "Soft cottage cheese cubes in rich tomato butter gravy",
+    "available": true
+  },
+  {
+    "id": 5,
+    "name": "Filter Coffee",
+    "price": 30,
+    "description": "Authentic South Indian degree filter coffee",
+    "available": true
+  }
+]
