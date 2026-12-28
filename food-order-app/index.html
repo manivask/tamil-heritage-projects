@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Spice &amp; Aroma — Quick Order</title>
+  <title>Freshly 'o' — experience the Original taste</title>
   <style>
     :root {
       --bg: #faf7f2;
@@ -252,8 +252,8 @@
   <div class="app-shell">
     <header>
       <div class="brand">
-        <h1>Spice &amp; Aroma</h1>
-        <p>Freshly prepared • Quick mobile order</p>
+        <h1>Freshly 'o'</h1>
+        <p>experience the Original taste</p>
       </div>
       <button class="btn-ghost" onclick="openAdminModal()">Owner</button>
     </header>
@@ -285,26 +285,18 @@
         <span id="checkoutTotal">₹0</span>
       </div>
 
-      <div class="section-title">Select Indian Payment Method</div>
+      <div class="section-title">Select Payment Method</div>
       <label class="pay-option">
-        <input type="radio" name="payMethod" value="UPI" checked onchange="toggleUpiBox()" />
+        <input type="radio" name="payMethod" value="UPI (0% Fee)" checked onchange="toggleUpiBox()" />
         <div>
           <strong>UPI (GPay / PhonePe / Paytm)</strong><br />
-          <small style="color:var(--muted)">0% fee direct UPI intent</small>
+          <small style="color:var(--muted)">0% commission direct UPI payment</small>
         </div>
       </label>
       <div id="upiBox" class="upi-box">
-        UPI ID: <strong>spicearoma@upi</strong><br />
+        UPI ID: <strong>freshlyo@upi</strong><br />
         <a id="upiDeepLink" href="#" style="color:var(--green);font-weight:700;display:inline-block;margin-top:6px;">Open UPI App to Pay →</a>
       </div>
-
-      <label class="pay-option">
-        <input type="radio" name="payMethod" value="Razorpay / Cashfree (Test)" onchange="toggleUpiBox()" />
-        <div>
-          <strong>Razorpay / Cashfree (Cards, NetBanking)</strong><br />
-          <small style="color:var(--muted)">Test mode checkout</small>
-        </div>
-      </label>
 
       <label class="pay-option">
         <input type="radio" name="payMethod" value="Cash on Counter" onchange="toggleUpiBox()" />
@@ -442,13 +434,13 @@
          </div>`
       ).join('');
       document.getElementById('checkoutTotal').textContent = `₹${total}`;
-      document.getElementById('upiDeepLink').href = `upi://pay?pa=spicearoma@upi&pn=Spice%20and%20Aroma&am=${total}&cu=INR`;
+      document.getElementById('upiDeepLink').href = `upi://pay?pa=freshlyo@upi&pn=Freshly%20o&am=${total}&cu=INR`;
       document.getElementById('checkoutModal').classList.add('open');
     }
 
     function toggleUpiBox() {
       const selected = document.querySelector('input[name="payMethod"]:checked').value;
-      document.getElementById('upiBox').style.display = selected === 'UPI' ? 'block' : 'none';
+      document.getElementById('upiBox').style.display = selected.startsWith('UPI') ? 'block' : 'none';
     }
 
     async function placeOrder() {
