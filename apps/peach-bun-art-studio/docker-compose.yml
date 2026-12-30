@@ -1,0 +1,19 @@
+services:
+  peach-bun-art-studio:
+    build: .
+    container_name: peach-bun-art-studio
+    restart: unless-stopped
+    user: "1000:1000"
+    network_mode: host
+    environment:
+      PORT: "5073"
+      DATA_DIR: "/data/peach-bun-art-studio"
+    volumes:
+      - /data/peach-bun-art-studio:/data/peach-bun-art-studio
+    mem_limit: 512m
+    cpus: 1.0
+    healthcheck:
+      test: ["CMD", "python3", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:5073/api/health')"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
